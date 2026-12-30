@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080808">
+<title>Tabungan 2027</title>
+<style>
+:root{color-scheme:dark;--bg:#080808;--panel:#171717;--muted:#888;--line:#292929;--accent:#ff9418;--green:#8bd6a2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#f5f5f5;font-family:Arial,Helvetica,sans-serif;min-height:100vh}
+.app{max-width:760px;margin:auto;padding:24px 20px 42px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:26px}
+.brand{font-size:14px;color:#aaa;letter-spacing:1.5px;text-transform:uppercase}
+.year{font-size:13px;color:#777}
+h1{font-size:32px;margin:0 0 5px;font-weight:600}
+.sub{color:#888;font-size:13px}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
+.card{background:var(--panel);border:1px solid #242424;border-radius:17px;padding:17px}
+.card small{display:block;color:#888;font-size:12px;margin-bottom:9px}
+.card strong{font-size:21px;font-weight:600}
+.monthbar{display:flex;align-items:center;justify-content:space-between;margin:30px 0 18px}
+.monthbar h2{font-size:25px;margin:0;font-weight:600}
+.nav{display:flex;gap:8px}
+.nav button{width:40px;height:40px;border:1px solid #303030;background:#191919;color:#eee;border-radius:50%;font-size:21px;cursor:pointer}
+.week,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.week div{text-align:center;color:#777;font-size:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.day{position:relative;min-height:76px;border:1px solid transparent;border-radius:12px;background:#111;color:#eee;padding:9px 5px 7px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}
+.day:active{transform:scale(.97)}
+.day.empty{visibility:hidden;pointer-events:none}
+.day .num{font-size:15px}
+.day .amount{font-size:10px;color:var(--green);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.day.payday{border-color:#704313;background:#1c160f}
+.day.payday:after{content:"GAJIAN";font-size:8px;letter-spacing:.4px;color:var(--accent)}
+.day.saved{background:#132018;border-color:#244b31}
+.day.today{outline:1px solid #eee}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin:19px 2px;color:#999;font-size:11px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.note{font-size:12px;color:#777;line-height:1.5;margin-top:26px}
+.modal-bg{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;padding:16px;z-index:5}
+.modal-bg.show{display:flex}
+.modal{width:min(100%,440px);background:#171717;border:1px solid #333;border-radius:24px 24px 18px 18px;padding:22px;box-shadow:0 20px 80px #000}
+.modal-head{display:flex;justify-content:space-between;align-items:center}
+.modal-head h3{margin:0;font-size:18px}
+.close{background:#292929;color:#ddd;border:0;border-radius:50%;width:34px;height:34px;font-size:20px}
+.date-label{color:#888;font-size:12px;margin-top:5px}
+.display{margin:20px 0 16px;background:#0d0d0d;border:1px solid #303030;border-radius:14px;padding:18px 14px;text-align:right;font-size:30px;min-height:70px;overflow:hidden}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.key{height:57px;border:0;border-radius:14px;background:#292929;color:#fff;font-size:21px;cursor:pointer}
+.key.action{background:#3a3a3a}
+.key.clear{font-size:15px}
+.minimum{font-size:11px;color:#888;margin:13px 0}
+.save{width:100%;border:0;border-radius:15px;background:var(--accent);color:#111;font-weight:700;font-size:16px;padding:16px;cursor:pointer}
+.delete{width:100%;margin-top:9px;border:1px solid #4a2929;background:#211515;color:#e8a2a2;border-radius:13px;padding:12px;cursor:pointer;display:none}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#eee;color:#111;padding:11px 16px;border-radius:20px;font-size:13px;display:none;z-index:10;white-space:nowrap}
+@media(min-width:600px){.app{padding-top:36px}.day{min-height:88px}.modal-bg{align-items:center}.modal{border-radius:24px}}
+@media(max-width:380px){.app{padding:18px 12px}.day{min-height:65px;padding:7px 2px}.day .num{font-size:14px}.summary{gap:8px}.card{padding:13px}.card strong{font-size:18px}}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top"><span class="brand">Catatan Tabungan</span><span class="year">01 JAN — 31 DES 2027</span></div>
+  <h1>Tabungan</h1><div class="sub">Target kebiasaan menabung selama 1 tahun</div>
+  <section class="summary">
+    <div class="card"><small>Total terkumpul</small><strong id="total">Rp0</strong></div>
+    <div class="card"><small>Hari menabung</small><strong id="count">0 hari</strong></div>
+  </section>
+  <div class="monthbar"><h2 id="monthTitle">Januari 2027</h2><div class="nav"><button id="prev" aria-label="Bulan sebelumnya">‹</button><button id="next" aria-label="Bulan berikutnya">›</button></div></div>
+  <div class="week"><div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div></div>
+  <div class="days" id="calendar"></div>
+  <div class="legend">
+    <span><i class="dot" style="background:#ff9418"></i>Tanggal gajian</span>
+    <span><i class="dot" style="background:#8bd6a2"></i>Sudah menabung</span>
+  </div>
+  <p class="note">Ketuk tanggal untuk memasukkan nominal tabungan. Minimum menabung Rp10.000 per tanggal. Data tersimpan otomatis di browser perangkat ini.</p>
+</main>
+
+<div class="modal-bg" id="modalBg">
+  <section class="modal">
+    <div class="modal-head"><div><h3>Masukkan tabungan</h3><div class="date-label" id="selectedDate"></div></div><button class="close" id="close" aria-label="Tutup">×</button></div>
+    <div class="display" id="display">Rp0</div>
+    <div class="keypad">
+      <button class="key" data-key="1">1</button><button class="key" data-key="2">2</button><button class="key" data-key="3">3</button>
+      <button class="key" data-key="4">4</button><button class="key" data-key="5">5</button><button class="key" data-key="6">6</button>
+      <button class="key" data-key="7">7</button><button class="key" data-key="8">8</button><button class="key" data-key="9">9</button>
+      <button class="key clear" data-key="clear">HAPUS</button><button class="key" data-key="0">0</button><button class="key action" data-key="back">⌫</button>
+    </div>
+    <div class="minimum">Minimum Rp10.000. Nominal yang disimpan akan menggantikan catatan tanggal tersebut.</div>
+    <button class="save" id="save">Simpan tabungan</button>
+    <button class="delete" id="delete">Hapus tabungan tanggal ini</button>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const YEAR=2027, MINIMUM=10000;
+const months=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const weekdays=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+// Gajian setiap 14 hari, dimulai 16 Januari 2027.
+const paydaySet=new Set();
+for(let d=new Date(2027,0,16);d.getFullYear()===2027;d.setDate(d.getDate()+14)) paydaySet.add(keyOf(d));
+let viewMonth=0, selectedKey="", amountText="";
+let savings=load();
+function keyOf(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function load(){try{return JSON.parse(localStorage.getItem("tabungan-2027")||"{}")}catch(e){return {}}}
+function rupiah(n){return new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n)}
+function saveData(){localStorage.setItem("tabungan-2027",JSON.stringify(savings))}
+function render(){
+ document.getElementById("monthTitle").textContent=months[viewMonth]+" 2027";
+ const first=new Date(YEAR,viewMonth,1), totalDays=new Date(YEAR,viewMonth+1,0).getDate();
+ const grid=document.getElementById("calendar");grid.innerHTML="";
+ for(let i=0;i<first.getDay();i++){let blank=document.createElement("div");blank.className="day empty";grid.appendChild(blank)}
+ for(let day=1;day<=totalDays;day++){
+  const date=new Date(YEAR,viewMonth,day),key=keyOf(date),value=Number(savings[key]||0),el=document.createElement("button");
+  el.className="day"+(paydaySet.has(key)?" payday":"")+(value?" saved":"");
+  el.innerHTML=`<span class="num">${day}</span>${value?`<span class="amount">${rupiah(value)}</span>`:""}`;
+  el.addEventListener("click",()=>openModal(key));grid.appendChild(el);
+ }
+ const values=Object.values(savings).map(Number);
+ document.getElementById("total").textContent=rupiah(values.reduce((a,b)=>a+b,0));
+ document.getElementById("count").textContent=values.filter(v=>v>0).length+" hari";
+ document.getElementById("prev").disabled=viewMonth===0;document.getElementById("next").disabled=viewMonth===11;
+ document.getElementById("prev").style.opacity=viewMonth===0?".35":"1";document.getElementById("next").style.opacity=viewMonth===11?".35":"1";
+}
+function openModal(key){
+ selectedKey=key;const [y,m,d]=key.split("-").map(Number);
+ document.getElementById("selectedDate").textContent=`${weekdays[new Date(y,m-1,d).getDay()]}, ${d} ${months[m-1]} ${y}${paydaySet.has(key)?" · TANGGAL GAJIAN":""}`;
+ amountText=savings[key]?String(savings[key]):"";
+ updateDisplay();document.getElementById("delete").style.display=savings[key]?"block":"none";
+ document.getElementById("modalBg").classList.add("show");
+}
+function updateDisplay(){document.getElementById("display").textContent=amountText?rupiah(Number(amountText)):"Rp0"}
+function closeModal(){document.getElementById("modalBg").classList.remove("show")}
+document.querySelectorAll("[data-key]").forEach(btn=>btn.addEventListener("click",()=>{
+ const k=btn.dataset.key;
+ if(k==="clear")amountText="";else if(k==="back")amountText=amountText.slice(0,-1);else if(amountText.length<12)amountText=(amountText==="0"?"":amountText)+k;
+ updateDisplay();
+}));
+document.getElementById("save").addEventListener("click",()=>{
+ const amount=Number(amountText);
+ if(!Number.isFinite(amount)||amount<MINIMUM){toast("Minimum menabung adalah Rp10.000.");return}
+ savings[selectedKey]=amount;saveData();closeModal();render();toast("Tabungan berhasil disimpan.");
+});
+document.getElementById("delete").addEventListener("click",()=>{
+ delete savings[selectedKey];saveData();closeModal();render();toast("Catatan tabungan dihapus.");
+});
+document.getElementById("close").addEventListener("click",closeModal);
+document.getElementById("modalBg").addEventListener("click",e=>{if(e.target.id==="modalBg")closeModal()});
+document.getElementById("prev").addEventListener("click",()=>{if(viewMonth>0){viewMonth--;render()}});
+document.getElementById("next").addEventListener("click",()=>{if(viewMonth<11){viewMonth++;render()}});
+let toastTimer;function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",2200)}
+render();
+</script>
+</body>
+</html>
